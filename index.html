@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Статистика — Конспект для часов (1–15)</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #121418;
+      --surface-2: #1c2026;
+      --border: #2a303a;
+      --text: #f5f7fa;
+      --muted: #9aa4b2;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --formula-bg: #0b0d11;
+      --formula-color: #e0f2fe;
+      --scale: 1;
+    }
+
+    body.dim-mode {
+      --bg: #000000;
+      --surface: #0b0a08;
+      --surface-2: #16130e;
+      --border: #2b241a;
+      --text: #d6c3a5;
+      --muted: #8c7b62;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --formula-bg: #070605;
+      --formula-color: #fde68a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #000000;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      width: 100%;
+      min-height: 100%;
+    }
+
+    /* Lock viewport only when JS interactive app is active */
+    html.js-ready, body.js-ready {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* Fallback static mode (works even if JS is blocked in a watch/phone HTML viewer) */
+    body:not(.js-ready) .top-bar,
+    body:not(.js-ready) .bottom-bar,
+    body:not(.js-ready) .preview-toolbar,
+    body:not(.js-ready) .preview-hint,
+    body:not(.js-ready) .overlay {
+      display: none !important;
+    }
+
+    body:not(.js-ready) .preview-shell {
+      display: block;
+      padding: 0;
+      background: #000000;
+      min-height: 100vh;
+    }
+
+    body:not(.js-ready) .watch-frame {
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      max-height: none;
+      margin: 0 auto;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    body:not(.js-ready) .watch-app,
+    body:not(.js-ready) .content-area {
+      height: auto;
+      overflow: visible;
+      padding: 16px 18px 40px;
+    }
+
+    .static-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Desktop / Preview Shell */
+    .preview-shell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      background: radial-gradient(circle at 50% 30%, #151922 0%, #07080a 75%);
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(20, 23, 29, 0.92);
+      border: 1px solid #2a303a;
+      border-radius: 999px;
+      padding: 4px 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .preview-btn {
+      background: transparent;
+      color: #9aa4b2;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .preview-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .preview-hint {
+      font-size: 12px;
+      color: #8b95a5;
+      text-align: center;
+      max-width: 92vw;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    /* Watch Frame (Desktop preview modes) */
+    .watch-frame {
+      position: relative;
+      width: 390px;
+      height: 390px;
+      max-width: 94vw;
+      max-height: 78vh;
+      background: var(--bg);
+      border-radius: 50%;
+      border: 8px solid #22262e;
+      box-shadow:
+        0 0 0 2px #3b4252,
+        0 20px 55px rgba(0, 0, 0, 0.85),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .watch-frame.mode-square {
+      width: 340px;
+      height: 410px;
+      border-radius: 48px;
+    }
+
+    .watch-frame.mode-full {
+      width: 100%;
+      max-width: 520px;
+      height: calc(100vh - 104px);
+      max-height: none;
+      border-radius: 24px;
+      border-width: 2px;
+    }
+
+    /* On real smartwatch / small screens: go 100% native full screen */
+    @media (max-width: 480px) {
+      .preview-shell {
+        padding: 0;
+        background: #000000;
+        display: block;
+        height: 100%;
+        min-height: 100%;
+      }
+      .preview-toolbar,
+      .preview-hint {
+        display: none !important;
+      }
+      body.js-ready .watch-frame,
+      body.js-ready .watch-frame.mode-square,
+      body.js-ready .watch-frame.mode-full {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+
+    /* Watch App Inner Layout */
+    .watch-app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* Top bar — compact, centered for circular safe zone */
+    .top-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 16px 36px 8px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.98) 70%, rgba(0, 0, 0, 0));
+      z-index: 5;
+    }
+
+    .watch-frame.mode-square .top-bar,
+    .watch-frame.mode-full .top-bar {
+      padding: 10px 14px 8px;
+      justify-content: space-between;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 32px;
+      min-width: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    .pill-btn.accent {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Main scrollable area */
+    .content-area {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      scrollbar-width: none;
+      padding: 4px 24px 16px;
+    }
+
+    .content-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    .watch-frame.mode-square .content-area,
+    .watch-frame.mode-full .content-area {
+      padding: 6px 14px 16px;
+    }
+
+    /* Single Card View */
+    .card-view {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 100%;
+      gap: 10px;
+      padding-bottom: 6px;
+    }
+
+    .item-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .item-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000000;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .item-title {
+      margin: 0;
+      font-size: calc(15px * var(--scale));
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+    }
+
+    .item-text {
+      margin: 0;
+      font-size: calc(14px * var(--scale));
+      line-height: 1.42;
+      color: var(--text);
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 13px;
+    }
+
+    .item-subnote {
+      font-size: calc(12.5px * var(--scale));
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .formula-box {
+      background: var(--formula-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--formula-color);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .formula-box::-webkit-scrollbar {
+      display: none;
+    }
+
+    .formula-label {
+      font-size: calc(11.5px * var(--scale));
+      color: var(--muted);
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: -4px;
+    }
+
+    /* Pure CSS Math Typography */
+    .math {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: nowrap;
+      gap: 3px;
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: calc(17px * var(--scale));
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .math.compact {
+      font-size: calc(14.5px * var(--scale));
+    }
+
+    .math var {
+      font-style: italic;
+    }
+
+    .math sub, .math sup {
+      font-size: 0.68em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+
+    .math sup { top: -0.5em; }
+    .math sub { bottom: -0.25em; }
+
+    .xbar {
+      display: inline-block;
+      border-top: 1.5px solid currentColor;
+      line-height: 0.92;
+      padding-top: 1px;
+      font-style: italic;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      margin: 0 2px;
+      font-size: 0.88em;
+    }
+
+    .frac .num {
+      padding: 0 3px 1px;
+      border-bottom: 1.5px solid currentColor;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .frac .den {
+      padding: 2px 3px 0;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .sum-op {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      margin: 0 2px;
+      vertical-align: middle;
+    }
+
+    .sum-top {
+      font-size: 0.58em;
+      font-style: italic;
+      margin-bottom: -1px;
+    }
+
+    .sum-sym {
+      font-size: 1.38em;
+      font-weight: 400;
+      line-height: 0.92;
+    }
+
+    .sum-bot {
+      font-size: 0.55em;
+      margin-top: 1px;
+    }
+
+    .sqrt {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+    }
+
+    .sqrt-sym {
+      font-size: 1.18em;
+      line-height: 1;
+      margin-right: -1px;
+    }
+
+    .sqrt-body {
+      border-top: 1.4px solid currentColor;
+      padding: 1px 3px 0 2px;
+      line-height: 1.05;
+    }
+
+    .exp-pow {
+      display: inline-flex;
+      align-items: flex-start;
+    }
+
+    .exp-sup {
+      font-size: 0.68em;
+      margin-top: -0.75em;
+      margin-left: 1px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* Distribution table (#3) */
+    .dist-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: calc(14px * var(--scale));
+    }
+
+    .dist-table td {
+      border: 1px solid var(--border);
+      padding: 5px 4px;
+      text-align: center;
+      color: var(--formula-color);
+    }
+
+    .dist-table td:first-child {
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Polygon SVG (#4) */
+    .poly-svg {
+      width: 100%;
+      max-width: 210px;
+      height: auto;
+      display: block;
+    }
+
+    /* Bottom Navigation Bar (Card View) */
+    .bottom-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 34px 18px;
+      background: linear-gradient(0deg, rgba(0, 0, 0, 0.98) 70%, rgba(0, 0, 0, 0));
+      z-index: 5;
+    }
+
+    .watch-frame.mode-square .bottom-bar,
+    .watch-frame.mode-full .bottom-bar {
+      padding: 8px 14px 12px;
+      justify-content: space-between;
+    }
+
+    .nav-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .nav-btn:active {
+      transform: scale(0.92);
+      background: var(--accent);
+      color: #000000;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .progress-pill {
+      min-width: 68px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+    }
+
+    /* List View */
+    .list-view {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 0 36px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .filter-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000000;
+    }
+
+    .list-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .list-item:active {
+      background: var(--surface-2);
+      border-color: var(--accent);
+    }
+
+    .list-item-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .list-item-title {
+      font-size: calc(13px * var(--scale));
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .list-item-preview {
+      font-size: calc(12px * var(--scale));
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    /* Quick Jump Overlay (1-15 Grid) */
+    .overlay {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      background: rgba(0, 0, 0, 0.96);
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 24px;
+      gap: 10px;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .overlay-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .jump-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 42px);
+      gap: 7px;
+      justify-content: center;
+    }
+
+    .jump-cell {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .jump-cell.current {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #000000;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-shell">
+    <!-- Toolbar visible only on larger screens for previewing -->
+    <div class="preview-toolbar" aria-label="Режим предпросмотра экрана">
+      <button type="button" class="preview-btn active" data-frame="round">Круглые часы</button>
+      <button type="button" class="preview-btn" data-frame="square">Квадратные</button>
+      <button type="button" class="preview-btn" data-frame="full">Весь экран</button>
+    </div>
+
+    <!-- Watch Viewport -->
+    <main id="watchFrame" class="watch-frame">
+      <div class="watch-app" id="watchApp">
+        <!-- Compact Top Controls -->
+        <header class="top-bar">
+          <button type="button" id="viewToggleBtn" class="pill-btn accent" aria-label="Переключить вид">Список</button>
+          <button type="button" id="fontBtn" class="pill-btn" aria-label="Размер шрифта">A+</button>
+          <button type="button" id="dimBtn" class="pill-btn" aria-label="Ночной режим">☾</button>
+        </header>
+
+        <!-- Main Scrollable Content (pre-populated with all 15 items as static fallback if JS is disabled) -->
+        <section id="contentArea" class="content-area" aria-live="polite">
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">1</span><h2 class="item-title">Выборка</h2></div>
+            <p class="item-text"><b>Выборкой</b> называется множество объектов, отобранных для изучения каких-то свойств или выявления закономерностей.</p>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">2</span><h2 class="item-title">Генеральная совокупность</h2></div>
+            <p class="item-text"><b>Генеральной совокупностью</b> называется множество объектов, из которых выделена выборка.</p>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">3</span><h2 class="item-title">Закон распределения выборки</h2></div>
+            <div class="formula-box">
+              <table class="dist-table"><tr><td><i>x<sub>i</sub></i></td><td><i>x</i><sub>1</sub></td><td><i>x</i><sub>2</sub></td><td><i>x</i><sub>3</sub></td><td>…</td><td><i>x<sub>n</sub></i></td></tr><tr><td><i>n<sub>i</sub></i></td><td><i>n</i><sub>1</sub></td><td><i>n</i><sub>2</sub></td><td><i>n</i><sub>3</sub></td><td>…</td><td><i>n<sub>n</sub></i></td></tr></table>
+            </div>
+            <p class="item-subnote">Таблица называется <b>законом распределения выборки</b>. <b><i>x<sub>i</sub></i></b> — варианты · <b><i>n<sub>i</sub></i></b> — частота</p>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">4</span><h2 class="item-title">Полигон выборки</h2></div>
+            <p class="item-text">Если на плоскости взять точки <b>(<i>x<sub>i</sub></i>, <i>n<sub>i</sub></i>)</b> и соединить их прямыми, полученная ломаная называется <b>полигоном выборки</b>.</p>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">5</span><h2 class="item-title">Эмпирическая функция распределения</h2></div>
+            <div class="formula-box"><div class="math"><var>F</var><sup>*</sup>(<var>x</var>) = <span class="frac"><span class="num">1</span><span class="den"><var>n</var></span></span><span class="sum-op"><span class="sum-top">n</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span><span class="frac"><span class="num"><var>N</var><sub><var>x<sub>i</sub></var></sub></span><span class="den"><var>n</var></span></span></div></div>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">6</span><h2 class="item-title">Точечная и интервальная оценки</h2></div>
+            <p class="item-text"><b>Точечная оценка</b> характеризуется одним числом. <b>Интервальная оценка</b> выражается двумя числами, т.е. концами интервалов.</p>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">7</span><h2 class="item-title">Плотность нормального закона</h2></div>
+            <div class="formula-box"><div class="math compact"><var>P</var>(<var>x</var>) = <span class="frac"><span class="num">1</span><span class="den">σ<span class="sqrt"><span class="sqrt-sym">√</span><span class="sqrt-body">2π</span></span></span></span><span class="exp-pow"><var>e</var><span class="exp-sup">−<span class="frac"><span class="num">(<var>x</var> − <var>a</var>)<sup>2</sup></span><span class="den">2σ<sup>2</sup></span></span></span></span></div></div>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">8</span><h2 class="item-title">Объём выборки и относит. частоты</h2></div>
+            <div class="formula-box"><div class="math"><var>n</var> = <span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span><var>n</var><sub><var>i</var></sub></div><div class="math"><var>ω</var><sub><var>i</var></sub> = <span class="frac"><span class="num"><var>n</var><sub><var>i</var></sub></span><span class="den"><var>n</var></span></span></div></div>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">9</span><h2 class="item-title">Выборочная средняя</h2></div>
+            <div class="formula-box"><div class="math"><span class="xbar">x</span><sub>в</sub> = <span class="frac"><span class="num">1</span><span class="den"><var>n</var></span></span><span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span><var>x</var><sub><var>i</var></sub><var>n</var><sub><var>i</var></sub></div></div>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">10</span><h2 class="item-title">Выборочная дисперсия</h2></div>
+            <div class="formula-box"><div class="math compact"><var>D</var><sub>в</sub> = <span class="frac"><span class="num">1</span><span class="den"><var>n</var></span></span><span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span>(<var>x</var><sub><var>i</var></sub> − <span class="xbar">x</span><sub>в</sub>)<sup>2</sup><var>n</var><sub><var>i</var></sub></div></div>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">11</span><h2 class="item-title">Выборочное СКО</h2></div>
+            <div class="formula-box"><div class="math">σ<sub>в</sub> = <span class="sqrt"><span class="sqrt-sym">√</span><span class="sqrt-body"><var>D</var><sub>в</sub></span></span></div></div>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">12</span><h2 class="item-title">Несмещённые оценки дисперсии</h2></div>
+            <div class="formula-box"><div class="math compact"><var>S</var><sup>2</sup> = <span class="frac"><span class="num">1</span><span class="den"><var>n</var>−1</span></span><span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span>(<var>x</var><sub><var>i</var></sub> − <span class="xbar">x</span><sub>в</sub>)<sup>2</sup><var>n</var><sub><var>i</var></sub></div><div class="math"><var>S</var> = <span class="sqrt"><span class="sqrt-sym">√</span><span class="sqrt-body"><var>S</var><sup>2</sup></span></span></div></div>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">13</span><h2 class="item-title">Центральные эмпирич. моменты</h2></div>
+            <div class="formula-box"><div class="math compact"><var>m</var><sub><var>r</var></sub> = <span class="frac"><span class="num">1</span><span class="den"><var>n</var></span></span><span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span>(<var>x</var><sub><var>i</var></sub> − <span class="xbar">x</span><sub>в</sub>)<sup><var>r</var></sup><var>n</var><sub><var>i</var></sub></div></div>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">14</span><h2 class="item-title">Коэффициент асимметрии</h2></div>
+            <div class="formula-box"><div class="math"><var>A<sub>s</sub></var> = <span class="frac"><span class="num"><var>m</var><sub>3</sub></span><span class="den">σ<sub>в</sub><sup>3</sup></span></span></div></div>
+          </div>
+          <div class="static-item">
+            <div class="item-header"><span class="item-badge">15</span><h2 class="item-title">Коэффициент эксцесса</h2></div>
+            <div class="formula-box"><div class="math"><var>E<sub>k</sub></var> = <span class="frac"><span class="num"><var>m</var><sub>4</sub></span><span class="den">σ<sub>в</sub><sup>4</sup></span></span> − 3</div></div>
+          </div>
+        </section>
+
+        <!-- Bottom Navigation (shown in Card mode) -->
+        <footer id="bottomBar" class="bottom-bar">
+          <button type="button" id="prevBtn" class="nav-btn" aria-label="Предыдущий пункт">‹</button>
+          <button type="button" id="jumpOpenBtn" class="progress-pill" aria-label="Выбрать номер">1 / 15</button>
+          <button type="button" id="nextBtn" class="nav-btn" aria-label="Следующий пункт">›</button>
+        </footer>
+
+        <!-- Quick Jump 1–15 Modal -->
+        <div id="jumpOverlay" class="overlay" role="dialog" aria-modal="true" aria-label="Переход к пункту">
+          <p class="overlay-title">Выбери пункт (1–15)</p>
+          <div id="jumpGrid" class="jump-grid"></div>
+          <button type="button" id="jumpCloseBtn" class="pill-btn">Закрыть</button>
+        </div>
+      </div>
+    </main>
+
+    <p class="preview-hint">Свайп влево/вправо или стрелки ← → · На часах откроется на весь экран</p>
+  </div>
+
+  <script>
+    (function () {
+      var ITEMS = [
+        {
+          id: 1,
+          cat: 'def',
+          title: 'Выборка',
+          preview: 'Множество объектов, отобранных для изучения свойств...',
+          html:
+            '<p class="item-text"><b>Выборкой</b> называется множество объектов, отобранных для изучения каких-то свойств или выявления закономерностей.</p>'
+        },
+        {
+          id: 2,
+          cat: 'def',
+          title: 'Генеральная совокупность',
+          preview: 'Множество объектов, из которых выделена выборка.',
+          html:
+            '<p class="item-text"><b>Генеральной совокупностью</b> называется множество объектов, из которых выделена выборка.</p>'
+        },
+        {
+          id: 3,
+          cat: 'def',
+          title: 'Закон распределения выборки',
+          preview: 'Таблица (xᵢ, nᵢ): xᵢ — варианты, nᵢ — частота.',
+          html:
+            '<div class="formula-box">' +
+              '<table class="dist-table" aria-label="Таблица распределения выборки">' +
+                '<tr><td><i>x<sub>i</sub></i></td><td><i>x</i><sub>1</sub></td><td><i>x</i><sub>2</sub></td><td><i>x</i><sub>3</sub></td><td>…</td><td><i>x<sub>n</sub></i></td></tr>' +
+                '<tr><td><i>n<sub>i</sub></i></td><td><i>n</i><sub>1</sub></td><td><i>n</i><sub>2</sub></td><td><i>n</i><sub>3</sub></td><td>…</td><td><i>n<sub>n</sub></i></td></tr>' +
+              '</table>' +
+            '</div>' +
+            '<p class="item-subnote">Таблица называется <b>законом распределения выборки</b>.<br><b><i>x<sub>i</sub></i></b> — варианты &nbsp;·&nbsp; <b><i>n<sub>i</sub></i></b> — частота</p>'
+        },
+        {
+          id: 4,
+          cat: 'def',
+          title: 'Полигон выборки',
+          preview: 'Ломаная, соединяющая точки (xᵢ, nᵢ) на плоскости.',
+          html:
+            '<p class="item-text">Если на плоскости взять точки <b>(<i>x<sub>i</sub></i>, <i>n<sub>i</sub></i>)</b> и соединить их прямыми, полученная ломаная называется <b>полигоном выборки</b>.</p>' +
+            '<div class="formula-box">' +
+              '<svg class="poly-svg" viewBox="0 0 220 110" role="img" aria-label="График полигона выборки">' +
+                '<line x1="28" y1="92" x2="205" y2="92" stroke="currentColor" stroke-width="1.6" opacity="0.7" />' +
+                '<line x1="36" y1="98" x2="36" y2="12" stroke="currentColor" stroke-width="1.6" opacity="0.7" />' +
+                '<text x="196" y="106" fill="currentColor" font-size="11" font-style="italic" opacity="0.8">xᵢ</text>' +
+                '<text x="16" y="20" fill="currentColor" font-size="11" font-style="italic" opacity="0.8">nᵢ</text>' +
+                '<polyline points="56,64 98,28 134,62 178,24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linejoin="round" />' +
+                '<circle cx="56" cy="64" r="3.8" fill="#38bdf8" />' +
+                '<circle cx="98" cy="28" r="3.8" fill="#38bdf8" />' +
+                '<circle cx="134" cy="62" r="3.8" fill="#38bdf8" />' +
+                '<circle cx="178" cy="24" r="3.8" fill="#38bdf8" />' +
+              '</svg>' +
+            '</div>'
+        },
+        {
+          id: 5,
+          cat: 'formula',
+          title: 'Эмпирическая функция распределения',
+          preview: 'F*(x) = (1/n) · Σ (Nₓᵢ / n)',
+          html:
+            '<p class="item-subnote">Обозначается через <b><i>F</i>*(<i>x</i>)</b>:</p>' +
+            '<div class="formula-box">' +
+              '<div class="math">' +
+                '<var>F</var><sup>*</sup>(<var>x</var>) = ' +
+                '<span class="frac"><span class="num">1</span><span class="den"><var>n</var></span></span>' +
+                '<span class="sum-op"><span class="sum-top">n</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span>' +
+                '<span class="frac"><span class="num"><var>N</var><sub><var>x<sub>i</sub></var></sub></span><span class="den"><var>n</var></span></span>' +
+              '</div>' +
+            '</div>'
+        },
+        {
+          id: 6,
+          cat: 'est',
+          title: 'Точечная и интервальная оценки',
+          preview: 'Точечная — одним числом; интервальная — двумя числами.',
+          html:
+            '<p class="item-text"><b>Точечная оценка</b> характеризуется одним числом.</p>' +
+            '<p class="item-text"><b>Интервальная оценка</b> выражается двумя числами, т.е. концами интервалов.</p>'
+        },
+        {
+          id: 7,
+          cat: 'formula',
+          title: 'Плотность нормального закона',
+          preview: 'P(x) = 1/(σ√2π) · e^(-(x-a)² / 2σ²)',
+          html:
+            '<p class="item-subnote">Плотность распределения нормального закона:</p>' +
+            '<div class="formula-box">' +
+              '<div class="math compact">' +
+                '<var>P</var>(<var>x</var>) = ' +
+                '<span class="frac"><span class="num">1</span><span class="den">σ<span class="sqrt"><span class="sqrt-sym">√</span><span class="sqrt-body">2π</span></span></span></span>' +
+                '<span class="exp-pow"><var>e</var><span class="exp-sup">−<span class="frac"><span class="num">(<var>x</var> − <var>a</var>)<sup>2</sup></span><span class="den">2σ<sup>2</sup></span></span></span></span>' +
+              '</div>' +
+            '</div>'
+        },
+        {
+          id: 8,
+          cat: 'formula',
+          title: 'Объём выборки и относит. частоты',
+          preview: 'n = Σ nᵢ  ·  ωᵢ = nᵢ / n',
+          html:
+            '<div class="formula-box">' +
+              '<span class="formula-label">Объём выборки</span>' +
+              '<div class="math"><var>n</var> = <span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span><var>n</var><sub><var>i</var></sub></div>' +
+              '<span class="formula-label">Относительная частота</span>' +
+              '<div class="math"><var>ω</var><sub><var>i</var></sub> = <span class="frac"><span class="num"><var>n</var><sub><var>i</var></sub></span><span class="den"><var>n</var></span></span></div>' +
+            '</div>'
+        },
+        {
+          id: 9,
+          cat: 'formula',
+          title: 'Выборочная средняя',
+          preview: 'x̄в = (1/n) · Σ xᵢ nᵢ',
+          html:
+            '<div class="formula-box">' +
+              '<div class="math"><span class="xbar">x</span><sub>в</sub> = <span class="frac"><span class="num">1</span><span class="den"><var>n</var></span></span><span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span><var>x</var><sub><var>i</var></sub><var>n</var><sub><var>i</var></sub></div>' +
+            '</div>'
+        },
+        {
+          id: 10,
+          cat: 'formula',
+          title: 'Выборочная дисперсия',
+          preview: 'Dв = (1/n) · Σ (xᵢ − x̄в)² nᵢ',
+          html:
+            '<div class="formula-box">' +
+              '<div class="math compact"><var>D</var><sub>в</sub> = <span class="frac"><span class="num">1</span><span class="den"><var>n</var></span></span><span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span>(<var>x</var><sub><var>i</var></sub> − <span class="xbar">x</span><sub>в</sub>)<sup>2</sup><var>n</var><sub><var>i</var></sub></div>' +
+            '</div>'
+        },
+        {
+          id: 11,
+          cat: 'formula',
+          title: 'Выборочное СКО',
+          preview: 'Выборочное среднеквадратичное отклонение: σв = √Dв',
+          html:
+            '<p class="item-subnote">Выборочное среднеквадратичное отклонение:</p>' +
+            '<div class="formula-box">' +
+              '<div class="math">σ<sub>в</sub> = <span class="sqrt"><span class="sqrt-sym">√</span><span class="sqrt-body"><var>D</var><sub>в</sub></span></span></div>' +
+            '</div>'
+        },
+        {
+          id: 12,
+          cat: 'est',
+          title: 'Несмещённые оценки дисперсии',
+          preview: 'S² = 1/(n−1) · Σ(xᵢ − x̄в)²nᵢ  ·  S = √S²',
+          html:
+            '<div class="formula-box">' +
+              '<span class="formula-label">Несмещ. (исправл.) дисперсия</span>' +
+              '<div class="math compact"><var>S</var><sup>2</sup> = <span class="frac"><span class="num">1</span><span class="den"><var>n</var>−1</span></span><span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span>(<var>x</var><sub><var>i</var></sub> − <span class="xbar">x</span><sub>в</sub>)<sup>2</sup><var>n</var><sub><var>i</var></sub></div>' +
+              '<span class="formula-label">Исправленное ср. квадратичное</span>' +
+              '<div class="math"><var>S</var> = <span class="sqrt"><span class="sqrt-sym">√</span><span class="sqrt-body"><var>S</var><sup>2</sup></span></span></div>' +
+            '</div>'
+        },
+        {
+          id: 13,
+          cat: 'formula',
+          title: 'Центральные эмпирич. моменты',
+          preview: 'r-го порядка: mᵣ = (1/n) · Σ (xᵢ − x̄в)ʳ nᵢ',
+          html:
+            '<p class="item-subnote">Центральные эмпирические моменты <b><i>r</i>-го порядка</b>:</p>' +
+            '<div class="formula-box">' +
+              '<div class="math compact"><var>m</var><sub><var>r</var></sub> = <span class="frac"><span class="num">1</span><span class="den"><var>n</var></span></span><span class="sum-op"><span class="sum-top">m</span><span class="sum-sym">∑</span><span class="sum-bot">i=1</span></span>(<var>x</var><sub><var>i</var></sub> − <span class="xbar">x</span><sub>в</sub>)<sup><var>r</var></sup><var>n</var><sub><var>i</var></sub></div>' +
+            '</div>'
+        },
+        {
+          id: 14,
+          cat: 'formula',
+          title: 'Коэффициент асимметрии',
+          preview: 'As = m₃ / σв³',
+          html:
+            '<div class="formula-box">' +
+              '<div class="math"><var>A<sub>s</sub></var> = <span class="frac"><span class="num"><var>m</var><sub>3</sub></span><span class="den">σ<sub>в</sub><sup>3</sup></span></span></div>' +
+            '</div>'
+        },
+        {
+          id: 15,
+          cat: 'formula',
+          title: 'Коэффициент эксцесса',
+          preview: 'Ek = m₄ / σв⁴ − 3',
+          html:
+            '<div class="formula-box">' +
+              '<div class="math"><var>E<sub>k</sub></var> = <span class="frac"><span class="num"><var>m</var><sub>4</sub></span><span class="den">σ<sub>в</sub><sup>4</sup></span></span> − 3</div>' +
+            '</div>'
+        }
+      ];
+
+      var FONT_SCALES = [0.9, 1.0, 1.15];
+      var state = {
+        view: 'card',
+        index: 0,
+        filter: 'all',
+        scaleIdx: 1,
+        dim: false
+      };
+
+      function init() {
+        document.documentElement.classList.add('js-ready');
+        document.body.classList.add('js-ready');
+
+        try {
+          var saved = JSON.parse(localStorage.getItem('stat_watch_state') || 'null');
+          if (saved) {
+            if (typeof saved.index === 'number' && saved.index >= 0 && saved.index < ITEMS.length) state.index = saved.index;
+            if (saved.view === 'card' || saved.view === 'list') state.view = saved.view;
+            if (typeof saved.scaleIdx === 'number' && saved.scaleIdx >= 0 && saved.scaleIdx < FONT_SCALES.length) state.scaleIdx = saved.scaleIdx;
+            if (typeof saved.dim === 'boolean') state.dim = saved.dim;
+          }
+        } catch (e) {}
+
+        var contentArea = document.getElementById('contentArea');
+        var bottomBar = document.getElementById('bottomBar');
+        var viewToggleBtn = document.getElementById('viewToggleBtn');
+        var fontBtn = document.getElementById('fontBtn');
+        var dimBtn = document.getElementById('dimBtn');
+        var prevBtn = document.getElementById('prevBtn');
+        var nextBtn = document.getElementById('nextBtn');
+        var jumpOpenBtn = document.getElementById('jumpOpenBtn');
+        var jumpOverlay = document.getElementById('jumpOverlay');
+        var jumpGrid = document.getElementById('jumpGrid');
+        var jumpCloseBtn = document.getElementById('jumpCloseBtn');
+        var watchFrame = document.getElementById('watchFrame');
+        var watchApp = document.getElementById('watchApp');
+
+        function persist() {
+          try {
+            localStorage.setItem('stat_watch_state', JSON.stringify({
+              index: state.index,
+              view: state.view,
+              scaleIdx: state.scaleIdx,
+              dim: state.dim
+            }));
+          } catch (e) {}
+        }
+
+        function applyAppearance() {
+          document.documentElement.style.setProperty('--scale', String(FONT_SCALES[state.scaleIdx]));
+          document.body.classList.toggle('dim-mode', state.dim);
+          fontBtn.textContent = state.scaleIdx === 0 ? 'A-' : state.scaleIdx === 1 ? 'A' : 'A+';
+          dimBtn.classList.toggle('accent', state.dim);
+        }
+
+        function renderJumpGrid() {
+          jumpGrid.innerHTML = '';
+          for (var i = 0; i < ITEMS.length; i++) {
+            (function (idx) {
+              var item = ITEMS[idx];
+              var btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'jump-cell' + (idx === state.index ? ' current' : '');
+              btn.textContent = String(item.id);
+              btn.setAttribute('aria-label', 'Пункт ' + item.id + ': ' + item.title);
+              btn.addEventListener('click', function () {
+                state.index = idx;
+                state.view = 'card';
+                jumpOverlay.classList.remove('open');
+                persist();
+                render();
+              });
+              jumpGrid.appendChild(btn);
+            })(i);
+          }
+        }
+
+        function renderCard() {
+          var item = ITEMS[state.index];
+          viewToggleBtn.textContent = 'Список';
+          bottomBar.classList.remove('hidden');
+          prevBtn.disabled = state.index === 0;
+          nextBtn.disabled = state.index === ITEMS.length - 1;
+          jumpOpenBtn.textContent = item.id + ' / ' + ITEMS.length;
+
+          contentArea.innerHTML =
+            '<article class="card-view">' +
+              '<div class="item-header">' +
+                '<span class="item-badge">' + item.id + '</span>' +
+                '<h1 class="item-title">' + item.title + '</h1>' +
+              '</div>' +
+              item.html +
+            '</article>';
+          contentArea.scrollTop = 0;
+        }
+
+        function renderList() {
+          viewToggleBtn.textContent = 'Карточка';
+          bottomBar.classList.add('hidden');
+
+          var filtered = [];
+          for (var i = 0; i < ITEMS.length; i++) {
+            if (state.filter === 'all' || ITEMS[i].cat === state.filter) {
+              filtered.push(ITEMS[i]);
+            }
+          }
+
+          var filterDefs = [
+            { key: 'all', label: 'Все (15)' },
+            { key: 'def', label: 'Опред.' },
+            { key: 'formula', label: 'Формулы' },
+            { key: 'est', label: 'Оценки' }
+          ];
+          var filtersHtml = '';
+          for (var j = 0; j < filterDefs.length; j++) {
+            var f = filterDefs[j];
+            filtersHtml += '<button type="button" class="filter-chip ' + (state.filter === f.key ? 'active' : '') + '" data-filter="' + f.key + '">' + f.label + '</button>';
+          }
+
+          var listHtml = '';
+          for (var k = 0; k < filtered.length; k++) {
+            var it = filtered[k];
+            listHtml +=
+              '<button type="button" class="list-item" data-index="' + (it.id - 1) + '">' +
+                '<div class="list-item-head">' +
+                  '<span class="item-badge">' + it.id + '</span>' +
+                  '<span class="list-item-title">' + it.title + '</span>' +
+                '</div>' +
+                '<div class="list-item-preview">' + it.preview + '</div>' +
+              '</button>';
+          }
+
+          contentArea.innerHTML =
+            '<div class="list-view">' +
+              '<div class="filter-row">' + filtersHtml + '</div>' +
+              listHtml +
+            '</div>';
+
+          var chips = contentArea.querySelectorAll('.filter-chip');
+          for (var c = 0; c < chips.length; c++) {
+            chips[c].addEventListener('click', function () {
+              state.filter = this.getAttribute('data-filter');
+              renderList();
+            });
+          }
+
+          var rows = contentArea.querySelectorAll('.list-item');
+          for (var r = 0; r < rows.length; r++) {
+            rows[r].addEventListener('click', function () {
+              state.index = Number(this.getAttribute('data-index'));
+              state.view = 'card';
+              persist();
+              render();
+            });
+          }
+        }
+
+        function render() {
+          applyAppearance();
+          if (state.view === 'card') {
+            renderCard();
+          } else {
+            renderList();
+          }
+        }
+
+        function goPrev() {
+          if (state.index > 0) {
+            state.index -= 1;
+            persist();
+            renderCard();
+          }
+        }
+
+        function goNext() {
+          if (state.index < ITEMS.length - 1) {
+            state.index += 1;
+            persist();
+            renderCard();
+          }
+        }
+
+        viewToggleBtn.addEventListener('click', function () {
+          state.view = state.view === 'card' ? 'list' : 'card';
+          persist();
+          render();
+        });
+
+        fontBtn.addEventListener('click', function () {
+          state.scaleIdx = (state.scaleIdx + 1) % FONT_SCALES.length;
+          persist();
+          applyAppearance();
+        });
+
+        dimBtn.addEventListener('click', function () {
+          state.dim = !state.dim;
+          persist();
+          applyAppearance();
+        });
+
+        prevBtn.addEventListener('click', goPrev);
+        nextBtn.addEventListener('click', goNext);
+
+        jumpOpenBtn.addEventListener('click', function () {
+          renderJumpGrid();
+          jumpOverlay.classList.add('open');
+        });
+
+        jumpCloseBtn.addEventListener('click', function () {
+          jumpOverlay.classList.remove('open');
+        });
+
+        // Swipe navigation on watch screen (Card mode)
+        var touchStartX = 0;
+        var touchStartY = 0;
+        watchApp.addEventListener('touchstart', function (e) {
+          if (!e.touches || e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        watchApp.addEventListener('touchend', function (e) {
+          if (state.view !== 'card' || jumpOverlay.classList.contains('open')) return;
+          if (!e.changedTouches || e.changedTouches.length !== 1) return;
+          var dx = e.changedTouches[0].clientX - touchStartX;
+          var dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            if (dx < 0) goNext();
+            else goPrev();
+          }
+        }, { passive: true });
+
+        // Keyboard navigation (desktop / external controls)
+        document.addEventListener('keydown', function (e) {
+          if (jumpOverlay.classList.contains('open')) {
+            if (e.key === 'Escape') jumpOverlay.classList.remove('open');
+            return;
+          }
+          if (state.view === 'card') {
+            if (e.key === 'ArrowRight') goNext();
+            else if (e.key === 'ArrowLeft') goPrev();
+          }
+        });
+
+        // Preview frame mode switcher (Desktop only)
+        var previewBtns = document.querySelectorAll('.preview-btn');
+        for (var p = 0; p < previewBtns.length; p++) {
+          previewBtns[p].addEventListener('click', function () {
+            var mode = this.getAttribute('data-frame');
+            for (var q = 0; q < previewBtns.length; q++) {
+              previewBtns[q].classList.remove('active');
+            }
+            this.classList.add('active');
+            watchFrame.classList.remove('mode-square', 'mode-full');
+            if (mode === 'square') watchFrame.classList.add('mode-square');
+            if (mode === 'full') watchFrame.classList.add('mode-full');
+          });
+        }
+
+        render();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
